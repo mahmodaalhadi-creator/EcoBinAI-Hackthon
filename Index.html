@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EcoBin AI – Demo</title>
+</head>
+<body>
+
+  <h2>EcoBin AI – Plastic Recycling Demo</h2>
+
+  <h3>1. Scan QR (User ID)</h3>
+  <input type="text" id="userId" placeholder="Enter user ID (e.g. user1)">
+  <button onclick="scanQR()">Scan</button>
+  <p id="qrResult"></p>
+
+  <h3>2. Upload Plastic Image</h3>
+  <input type="file" id="fileInput">
+  <button onclick="classifyPlastic()">Classify</button>
+  <p id="classification"></p>
+
+  <h3>3. Nearest Bin</h3>
+  <button onclick="getNearestBin()">Find Bin</button>
+  <p id="binResult"></p>
+
+  <h3>4. Reward Points</h3>
+  <button onclick="rewardUser()">Reward</button>
+  <p id="rewardResult"></p>
+
+  <script>
+    let lastClassification = "";
+    let currentUser = "";
+
+    async function scanQR() {
+      const uid = document.getElementById("userId").value;
+      currentUser = uid;
+
+      const res = await fetch("http://127.0.0.1:5000/scan_qr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: uid })
+      });
+
+      const data = await res.json();
+      document.getElementById("qrResult").innerText = JSON.stringify(data);
+    }
+
+    async function classifyPlastic() {
+      const file = document.getElementById("fileInput").files[0];
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("http://127.0.0.1:5000/check_plastic", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      lastClassification = data.plastic_status;
+      document.getElementById("classification").innerText = data.plastic_status;
+    }
+
+    async function getNearestBin() {
+      const res = await fetch("http://127.0.0.1:5000/nearest_bin");
+      const data = await res.json();
+      document.getElementById("binResult").innerText = data.nearest_bin.location;
+    }
+
+    async function rewardUser() {
+      const res = await fetch("http://127.0.0.1:5000/reward", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: currentUser,
+          plastic_status: lastClassification
+        })
+      });
+
+      const data = await res.json();
+      document.getElementById("rewardResult").innerText = JSON.stringify(data);
+    }
+  </script>
+
+</body>
+</html>
